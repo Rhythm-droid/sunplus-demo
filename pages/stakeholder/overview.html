@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>SolarPulse — Dashboard Overview</title>
+
+    <!-- TRACKING SCRIPTS -->
+    <script type="text/javascript">
+      (function (c, l, a, r, i, t, y) {
+        c[a] =
+          c[a] ||
+          function () {
+            (c[a].q = c[a].q || []).push(arguments);
+          };
+        t = l.createElement(r);
+        t.async = 1;
+        t.src = "https://www.clarity.ms/tag/YOUR_CLARITY_ID";
+        y = l.getElementsByTagName(r)[0];
+        y.parentNode.insertBefore(t, y);
+      })(window, document, "clarity", "script");
+    </script>
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=YOUR_GA4_ID"
+    ></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "YOUR_GA4_ID");
+    </script>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/icon?family=Material+Icons+Round"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "#E8740C",
+              "primary-dark": "#C2571A",
+              "bg-warm": "#F7F4EF",
+              sidebar: "#1A1A1A",
+              "sidebar-hover": "#2D2D2D",
+              "card-border": "#EBEBEB",
+              "text-primary": "#1A1A1A",
+              "text-secondary": "#6B6B6B",
+              "text-muted": "#8A8A8A",
+              "text-disabled": "#B0B0B0",
+              success: "#2E7D32",
+              "success-dark": "#1B5E20",
+              "success-light": "#E8F5E9",
+              error: "#C62828",
+              "error-light": "#FFEBEE",
+              warning: "#E65100",
+              "grid-blue": "#6B8FA6",
+              "battery-green": "#66BB6A",
+            },
+            fontFamily: { sans: ["Inter", "sans-serif"] },
+          },
+        },
+      };
+    </script>
+    <style>
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #d1d1d1;
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #b0b0b0;
+      }
+
+      .sidebar-active {
+        background: linear-gradient(
+          90deg,
+          rgba(232, 116, 12, 0.15) 0%,
+          rgba(232, 116, 12, 0.03) 100%
+        );
+        border-left: 3px solid #e8740c;
+      }
+
+      .kpi-card {
+        transition:
+          transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+          box-shadow 0.25s ease;
+      }
+      .kpi-card:hover {
+        transform: translateY(-2px);
+      }
+      .kpi-card-orange:hover {
+        box-shadow: 0 8px 20px -4px rgba(232, 116, 12, 0.15);
+      }
+      .kpi-card-green:hover {
+        box-shadow: 0 8px 20px -4px rgba(46, 125, 50, 0.15);
+      }
+      .kpi-card-darkgreen:hover {
+        box-shadow: 0 8px 20px -4px rgba(27, 94, 32, 0.15);
+      }
+
+      .gauge-bar {
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+
+      .arrow-link-hover:hover .arrow-icon {
+        transform: translateX(4px);
+      }
+
+      @keyframes pulse-dot {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.4);
+          opacity: 0.6;
+        }
+      }
+      .pulse-dot {
+        animation: pulse-dot 1.5s ease-in-out infinite;
+      }
+
+      .sidebar-overlay {
+        background: rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+      .sidebar-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .sidebar-mobile {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+      }
+      .sidebar-mobile.active {
+        transform: translateX(0);
+      }
+    </style>
+  </head>
+
+  <body
+    class="font-sans bg-bg-warm text-text-primary flex h-screen overflow-hidden"
+  >
+    <!-- DEMO BANNER -->
+    <div
+      style="
+        background: #1a1a1a;
+        color: white;
+        text-align: center;
+        padding: 8px 20px;
+        font-family: Inter, sans-serif;
+        font-size: 0.8rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        z-index: 99998;
+        width: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+      "
+    >
+      <span
+        style="
+          background: #e8740c;
+          color: white;
+          padding: 2px 8px;
+          border-radius: 4px;
+          font-weight: 600;
+          font-size: 0.7rem;
+        "
+        >DEMO</span
+      >
+      <span style="opacity: 0.8"
+        >Interactive prototype built by
+        <a
+          href="https://tglobal.in"
+          target="_blank"
+          style="color: #e8740c; text-decoration: none; font-weight: 600"
+          >TGlobal</a
+        >
+        — All data is simulated</span
+      >
+      <span style="opacity: 0.4; margin: 0 4px">|</span>
+      <a
+        href="https://tglobal.in"
+        target="_blank"
+        style="
+          color: #66bb6a;
+          text-decoration: none;
+          font-weight: 500;
+          font-size: 0.75rem;
+        "
+        >Want something like this? →</a
+      >
+    </div>
+
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside
+      class="w-64 bg-sidebar flex-shrink-0 flex flex-col h-full text-white hidden lg:flex pt-10"
+    >
+      <!-- Logo -->
+      <div
+        class="h-[72px] flex items-center px-5 border-b border-white/10 flex-shrink-0"
+      >
+        <a href="overview.html" class="flex items-center gap-2">
+          <span class="material-icons-round text-primary text-3xl"
+            >wb_sunny</span
+          >
+          <span class="text-xl font-bold tracking-tight"
+            >Solar<span class="text-primary">Pulse</span></span
+          >
+        </a>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-6">
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Main
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="overview.html"
+                class="sidebar-active flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary font-semibold text-[0.8125rem] transition-all"
+                ><span class="material-icons-round text-lg">dashboard</span
+                >Overview</a
+              >
+            </li>
+            <li>
+              <a
+                href="energy.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg">insights</span
+                >Energy Monitoring</a
+              >
+            </li>
+            <li>
+              <a
+                href="flow.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg">swap_horiz</span
+                >Energy Flow</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Financials
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="savings.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg"
+                  >account_balance_wallet</span
+                >Savings & Billing</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Sustainability
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="carbon.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg">eco</span>Carbon
+                Impact</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Project
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="#"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg"
+                  >assignment_turned_in</span
+                >Project Progress</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg">description</span
+                >Reports</a
+              >
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Bottom Section -->
+      <div class="p-3 space-y-3 border-t border-white/10 flex-shrink-0">
+        <div
+          class="bg-sidebar-hover rounded-xl p-3.5 cursor-pointer hover:bg-[#3A3A3A] transition-colors group"
+        >
+          <div class="flex items-center gap-3">
+            <div
+              class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0"
+            >
+              <span class="material-icons-round text-primary text-sm"
+                >support_agent</span
+              >
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[0.8125rem] font-medium">Need Help?</p>
+              <p class="text-[0.6875rem] text-[#6B6B6B]">Contact support</p>
+            </div>
+            <span
+              class="material-icons-round text-[#6B6B6B] text-sm group-hover:translate-x-0.5 transition-transform"
+              >arrow_forward</span
+            >
+          </div>
+        </div>
+        <div class="flex items-center gap-3 pt-2 border-t border-white/10">
+          <div class="relative flex-shrink-0">
+            <div
+              class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white font-bold text-xs"
+            >
+              AS
+            </div>
+            <span
+              class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-sidebar rounded-full"
+            ></span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">Arjun Sharma</p>
+            <p class="text-xs text-[#6B6B6B] truncate">Facility Manager</p>
+          </div>
+          <a
+            href="../../index.html"
+            class="text-[#6B6B6B] hover:text-white transition-colors"
+            title="Sign Out"
+          >
+            <span class="material-icons-round text-lg">logout</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div
+      id="sidebarOverlay"
+      class="fixed inset-0 z-40 sidebar-overlay lg:hidden"
+      onclick="toggleMobileSidebar()"
+    ></div>
+
+    <!-- Mobile Sidebar -->
+    <aside
+      id="mobileSidebar"
+      class="fixed top-0 left-0 w-72 h-full bg-sidebar z-50 sidebar-mobile lg:hidden flex flex-col text-white pt-10"
+    >
+      <div
+        class="h-14 flex items-center justify-between px-5 border-b border-white/10"
+      >
+        <div class="flex items-center gap-2">
+          <span class="material-icons-round text-primary text-2xl"
+            >wb_sunny</span
+          >
+          <span class="text-lg font-bold tracking-tight"
+            >Sun<span class="text-primary">Zero</span></span
+          >
+        </div>
+        <button
+          onclick="toggleMobileSidebar()"
+          class="text-[#8A8A8A] hover:text-white"
+        >
+          <span class="material-icons-round">close</span>
+        </button>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-5">
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Main
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="overview.html"
+                class="sidebar-active flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary font-semibold text-[0.8125rem]"
+                ><span class="material-icons-round text-lg">dashboard</span
+                >Overview</a
+              >
+            </li>
+            <li>
+              <a
+                href="energy.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg">insights</span
+                >Energy Monitoring</a
+              >
+            </li>
+            <li>
+              <a
+                href="flow.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg">swap_horiz</span
+                >Energy Flow</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Financials
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="savings.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg"
+                  >account_balance_wallet</span
+                >Savings & Billing</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Sustainability
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="carbon.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg">eco</span>Carbon
+                Impact</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Project
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="#"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg"
+                  >assignment_turned_in</span
+                >Project Progress</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg">description</span
+                >Reports</a
+              >
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- ==================== MAIN AREA ==================== -->
+    <div class="flex-1 flex flex-col h-full overflow-hidden pt-10">
+      <!-- TOP BAR -->
+      <header
+        class="h-[72px] bg-white border-b border-card-border flex items-center justify-between px-6 lg:px-8 flex-shrink-0"
+      >
+        <div class="flex items-center gap-4">
+          <button
+            onclick="toggleMobileSidebar()"
+            class="lg:hidden text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <span class="material-icons-round">menu</span>
+          </button>
+          <div class="flex flex-col">
+            <nav class="hidden sm:flex text-[0.8125rem] items-center gap-1.5">
+              <span class="text-text-muted">Dashboard</span>
+              <span class="text-text-disabled">/</span>
+              <span class="text-text-primary font-medium">Overview</span>
+            </nav>
+            <h1 class="text-lg font-semibold text-text-primary mt-0.5">
+              Good morning, Arjun 👋
+            </h1>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div
+            class="hidden md:flex items-center border border-[#D1D1D1] rounded-lg px-3 py-[7px] hover:border-primary/40 transition-colors cursor-pointer"
+          >
+            <span
+              class="material-icons-round text-text-secondary text-base mr-2"
+              >calendar_today</span
+            >
+            <span class="text-[0.8125rem] font-medium text-text-primary"
+              >Jul 1 — Jul 28, 2025</span
+            >
+            <span class="material-icons-round text-text-disabled text-base ml-2"
+              >expand_more</span
+            >
+          </div>
+          <div
+            class="hidden lg:flex items-center border border-[#D1D1D1] rounded-lg px-3 py-[7px] hover:border-primary/40 transition-colors cursor-pointer"
+          >
+            <span
+              class="material-icons-round text-text-secondary text-base mr-2"
+              >business</span
+            >
+            <span class="text-[0.8125rem] font-medium text-text-primary"
+              >Greenfield Park — 500 KW</span
+            >
+            <span class="material-icons-round text-text-disabled text-base ml-2"
+              >expand_more</span
+            >
+          </div>
+          <button
+            class="relative w-9 h-9 flex items-center justify-center rounded-lg hover:bg-gray-100 text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <span class="material-icons-round text-xl">notifications_none</span>
+            <span
+              class="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full ring-2 ring-white"
+            ></span>
+          </button>
+          <div
+            class="hidden sm:flex w-8 h-8 rounded-full bg-primary items-center justify-center text-white font-bold text-xs cursor-pointer hover:ring-2 hover:ring-primary/30 transition-all"
+          >
+            AS
+          </div>
+        </div>
+      </header>
+
+      <!-- SCROLLABLE CONTENT -->
+      <main class="flex-1 overflow-y-auto p-6 lg:p-8">
+        <div class="max-w-[1440px] mx-auto flex flex-col gap-6">
+          <!-- ====== ROW 1: KPI CARDS ====== -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Card 1: Energy Generated -->
+            <div
+              class="bg-white rounded-xl p-5 border border-card-border relative overflow-hidden kpi-card kpi-card-orange cursor-default"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl"
+              ></div>
+              <div class="flex justify-between items-center mb-3">
+                <div
+                  class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center"
+                >
+                  <span class="material-icons-round text-primary text-xl"
+                    >wb_sunny</span
+                  >
+                </div>
+                <span
+                  class="bg-success-light text-success text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1"
+                >
+                  <span class="material-icons-round text-[13px]"
+                    >trending_up</span
+                  >
+                  12.3%
+                </span>
+              </div>
+              <p class="text-[0.8125rem] text-text-muted mb-1">
+                Energy Generated
+              </p>
+              <p
+                class="text-[1.75rem] font-bold text-text-primary leading-tight"
+              >
+                42,850
+                <span class="text-sm font-normal text-text-muted">kWh</span>
+              </p>
+            </div>
+
+            <!-- Card 2: Cost Savings -->
+            <div
+              class="bg-white rounded-xl p-5 border border-card-border relative overflow-hidden kpi-card kpi-card-green cursor-default"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-[3px] bg-success rounded-t-xl"
+              ></div>
+              <div class="flex justify-between items-center mb-3">
+                <div
+                  class="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center"
+                >
+                  <span class="material-icons-round text-success text-xl"
+                    >currency_rupee</span
+                  >
+                </div>
+                <span
+                  class="bg-success-light text-success text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1"
+                >
+                  <span class="material-icons-round text-[13px]"
+                    >trending_up</span
+                  >
+                  8.7%
+                </span>
+              </div>
+              <p class="text-[0.8125rem] text-text-muted mb-1">Cost Savings</p>
+              <p
+                class="text-[1.75rem] font-bold text-text-primary leading-tight"
+              >
+                ₹3,42,800
+              </p>
+            </div>
+
+            <!-- Card 3: CO₂ Avoided -->
+            <div
+              class="bg-white rounded-xl p-5 border border-card-border relative overflow-hidden kpi-card kpi-card-darkgreen cursor-default"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-[3px] bg-success-dark rounded-t-xl"
+              ></div>
+              <div class="flex justify-between items-center mb-3">
+                <div
+                  class="w-10 h-10 rounded-lg bg-success-dark/10 flex items-center justify-center"
+                >
+                  <span class="material-icons-round text-success-dark text-xl"
+                    >eco</span
+                  >
+                </div>
+                <span
+                  class="bg-success-light text-success text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1"
+                >
+                  <span class="material-icons-round text-[13px]"
+                    >trending_up</span
+                  >
+                  15.1%
+                </span>
+              </div>
+              <p class="text-[0.8125rem] text-text-muted mb-1">CO₂ Avoided</p>
+              <p
+                class="text-[1.75rem] font-bold text-text-primary leading-tight"
+              >
+                34.2
+                <span class="text-sm font-normal text-text-muted">tonnes</span>
+              </p>
+            </div>
+
+            <!-- Card 4: System Status -->
+            <div
+              class="bg-white rounded-xl p-5 border border-card-border relative overflow-hidden kpi-card kpi-card-orange cursor-default"
+            >
+              <div
+                class="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl"
+              ></div>
+              <div class="flex justify-between items-center mb-3">
+                <div
+                  class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center"
+                >
+                  <span class="material-icons-round text-primary text-xl"
+                    >monitor_heart</span
+                  >
+                </div>
+                <span
+                  class="text-success text-xs font-medium flex items-center gap-1.5"
+                >
+                  <span class="relative flex h-2 w-2">
+                    <span
+                      class="pulse-dot absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"
+                    ></span>
+                    <span
+                      class="relative inline-flex rounded-full h-2 w-2 bg-green-500"
+                    ></span>
+                  </span>
+                  Operational
+                </span>
+              </div>
+              <p class="text-[0.8125rem] text-text-muted mb-1">System Uptime</p>
+              <p
+                class="text-[1.75rem] font-bold text-text-primary leading-tight"
+              >
+                98.5<span class="text-sm font-normal text-text-muted">%</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- ====== ROW 2: ENERGY OVERVIEW CHART ====== -->
+          <div class="bg-white rounded-xl p-6 border border-card-border">
+            <div
+              class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5"
+            >
+              <div>
+                <h2 class="text-lg font-semibold text-text-primary">
+                  Energy Overview
+                </h2>
+                <p class="text-[0.8125rem] text-text-muted mt-0.5">
+                  Solar generation vs grid consumption
+                </p>
+              </div>
+              <div class="flex items-center gap-4">
+                <div
+                  class="flex border border-[#D1D1D1] rounded-lg overflow-hidden"
+                >
+                  <button
+                    class="px-3.5 py-1.5 text-xs font-medium text-text-secondary hover:bg-[#FFF8F0] transition-colors border-r border-[#D1D1D1]"
+                  >
+                    Day
+                  </button>
+                  <button
+                    class="px-3.5 py-1.5 text-xs font-medium text-text-secondary hover:bg-[#FFF8F0] transition-colors border-r border-[#D1D1D1]"
+                  >
+                    Week
+                  </button>
+                  <button
+                    class="px-3.5 py-1.5 text-xs font-medium bg-primary text-white"
+                  >
+                    Month
+                  </button>
+                  <button
+                    class="px-3.5 py-1.5 text-xs font-medium text-text-secondary hover:bg-[#FFF8F0] transition-colors border-l border-[#D1D1D1]"
+                  >
+                    Year
+                  </button>
+                </div>
+                <div class="hidden md:block text-right">
+                  <p class="text-lg font-bold text-text-primary">42,850 kWh</p>
+                  <p class="text-xs text-text-muted">this month</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Energy Overview Chart -->
+            <div class="relative h-[280px] w-full">
+              <canvas id="overviewChart"></canvas>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex items-center gap-6 mt-4">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+                <span class="text-[0.8125rem] text-text-muted"
+                  >Solar Generation</span
+                >
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-grid-blue"></span>
+                <span class="text-[0.8125rem] text-text-muted"
+                  >Grid Consumption</span
+                >
+              </div>
+            </div>
+
+            <!-- Summary Stats -->
+            <div
+              class="grid grid-cols-1 sm:grid-cols-3 gap-0 mt-4 pt-4 border-t border-[#F0F0F0]"
+            >
+              <div class="text-center py-3 sm:border-r border-card-border">
+                <p
+                  class="text-xs text-text-muted uppercase tracking-wide font-medium mb-1"
+                >
+                  Peak Generation
+                </p>
+                <p class="text-lg font-bold text-text-primary">
+                  1,850
+                  <span class="text-sm font-normal text-text-muted">kWh</span>
+                </p>
+                <p class="text-[0.6875rem] text-text-disabled mt-0.5">
+                  at 12:30 PM
+                </p>
+              </div>
+              <div class="text-center py-3 sm:border-r border-card-border">
+                <p
+                  class="text-xs text-text-muted uppercase tracking-wide font-medium mb-1"
+                >
+                  Solar Utilization
+                </p>
+                <p class="text-lg font-bold text-text-primary">
+                  78<span class="text-sm font-normal text-text-muted">%</span>
+                </p>
+                <p class="text-[0.6875rem] text-text-disabled mt-0.5">
+                  of total consumption
+                </p>
+              </div>
+              <div class="text-center py-3">
+                <p
+                  class="text-xs text-text-muted uppercase tracking-wide font-medium mb-1"
+                >
+                  Grid Dependency
+                </p>
+                <p class="text-lg font-bold text-text-primary">
+                  22<span class="text-sm font-normal text-text-muted">%</span>
+                </p>
+                <p class="text-[0.6875rem] text-text-disabled mt-0.5">
+                  of total consumption
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ====== ROW 3: BOTTOM CARDS ====== -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Card A: Savings Snapshot -->
+            <div
+              class="bg-white rounded-xl p-6 border border-card-border flex flex-col"
+            >
+              <div class="flex justify-between items-center mb-6">
+                <div>
+                  <h3 class="text-base font-semibold text-text-primary">
+                    Savings Snapshot
+                  </h3>
+                  <p class="text-[0.8125rem] text-text-muted mt-0.5">
+                    PPA vs Grid rate comparison
+                  </p>
+                </div>
+                <a
+                  href="savings.html"
+                  class="text-[0.8125rem] font-medium text-primary flex items-center gap-1 hover:gap-2 transition-all arrow-link-hover"
+                >
+                  View billing
+                  <span
+                    class="arrow-icon material-icons-round text-base transition-transform"
+                    >arrow_forward</span
+                  >
+                </a>
+              </div>
+
+              <div class="flex justify-between text-[0.8125rem] mb-2">
+                <span class="font-medium text-primary"
+                  >SolarPulse PPA: ₹4.50/kWh</span
+                >
+                <span class="text-text-muted">Grid Rate: ₹9.20/kWh</span>
+              </div>
+
+              <div
+                class="w-full h-7 rounded-lg bg-[#E8E8E8] overflow-hidden gauge-bar"
+              >
+                <div class="h-full w-[51%] bg-primary rounded-lg relative">
+                  <div
+                    class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-full ml-3"
+                  >
+                    <span
+                      class="bg-success-light text-success text-xs font-bold px-2.5 py-1 rounded-full border border-success/20 whitespace-nowrap"
+                      >51% Saved</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <p
+                class="text-center text-success font-semibold text-[0.875rem] mt-3"
+              >
+                You save 51% on every unit
+              </p>
+
+              <div class="mt-5 flex-1">
+                <div
+                  class="flex justify-between items-center py-2.5 border-b border-[#F0F0F0]"
+                >
+                  <span class="text-[0.8125rem] text-text-secondary"
+                    >Solar Bill (PPA)</span
+                  >
+                  <span class="text-[0.875rem] font-semibold text-text-primary"
+                    >₹1,92,825</span
+                  >
+                </div>
+                <div
+                  class="flex justify-between items-center py-2.5 border-b border-[#F0F0F0]"
+                >
+                  <span class="text-[0.8125rem] text-text-secondary"
+                    >Estimated Grid Bill</span
+                  >
+                  <span class="text-[0.875rem] font-semibold text-text-primary"
+                    >₹3,94,220</span
+                  >
+                </div>
+                <div
+                  class="flex justify-between items-center py-2.5 px-3 bg-success-light rounded-lg mt-1"
+                >
+                  <span class="text-[0.8125rem] font-medium text-success"
+                    >Net Savings</span
+                  >
+                  <span class="text-[0.9375rem] font-bold text-success"
+                    >₹2,01,395</span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- Card B: Carbon Impact -->
+            <div
+              class="bg-white rounded-xl p-6 border border-card-border flex flex-col"
+            >
+              <div class="flex justify-between items-center mb-4">
+                <div>
+                  <h3 class="text-base font-semibold text-text-primary">
+                    Carbon Impact
+                  </h3>
+                  <p class="text-[0.8125rem] text-text-muted mt-0.5">
+                    Environmental contribution
+                  </p>
+                </div>
+                <a
+                  href="carbon.html"
+                  class="text-[0.8125rem] font-medium text-primary flex items-center gap-1 hover:gap-2 transition-all arrow-link-hover"
+                >
+                  Full report
+                  <span
+                    class="arrow-icon material-icons-round text-base transition-transform"
+                    >arrow_forward</span
+                  >
+                </a>
+              </div>
+
+              <div class="flex justify-center my-4">
+                <div
+                  class="relative w-[120px] h-[120px] flex items-center justify-center"
+                >
+                  <svg
+                    class="w-full h-full transform -rotate-90"
+                    viewBox="0 0 120 120"
+                  >
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="52"
+                      fill="transparent"
+                      stroke="#EBEBEB"
+                      stroke-width="8"
+                    ></circle>
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="52"
+                      fill="transparent"
+                      stroke="#2E7D32"
+                      stroke-width="8"
+                      stroke-dasharray="326.73"
+                      stroke-dashoffset="71.88"
+                      stroke-linecap="round"
+                    ></circle>
+                  </svg>
+                  <div
+                    class="absolute inset-0 flex flex-col items-center justify-center"
+                  >
+                    <span class="text-2xl font-bold text-text-primary"
+                      >78%</span
+                    >
+                    <span
+                      class="text-[0.625rem] text-text-muted uppercase tracking-wide font-medium mt-0.5"
+                      >Annual Goal</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-2 flex-1">
+                <div
+                  class="flex items-center justify-between p-3 bg-[#F1F8F1] rounded-lg"
+                >
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-8 h-8 rounded-full bg-success/10 flex items-center justify-center"
+                    >
+                      <span class="material-icons-round text-success text-base"
+                        >eco</span
+                      >
+                    </div>
+                    <div>
+                      <p
+                        class="text-[0.8125rem] font-semibold text-text-primary"
+                      >
+                        34.2 tonnes
+                      </p>
+                      <p class="text-[0.6875rem] text-text-secondary">
+                        CO₂ emissions avoided
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="flex items-center justify-between p-3 bg-[#F1F8F1] rounded-lg"
+                >
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-8 h-8 rounded-full bg-success/10 flex items-center justify-center"
+                    >
+                      <span class="material-icons-round text-success text-base"
+                        >forest</span
+                      >
+                    </div>
+                    <div>
+                      <p
+                        class="text-[0.8125rem] font-semibold text-text-primary"
+                      >
+                        1,540 trees
+                      </p>
+                      <p class="text-[0.6875rem] text-text-secondary">
+                        Equivalent planted
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="flex items-center justify-between p-3 bg-[#F1F8F1] rounded-lg"
+                >
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-8 h-8 rounded-full bg-success/10 flex items-center justify-center"
+                    >
+                      <span class="material-icons-round text-success text-base"
+                        >directions_car</span
+                      >
+                    </div>
+                    <div>
+                      <p
+                        class="text-[0.8125rem] font-semibold text-text-primary"
+                      >
+                        15 cars
+                      </p>
+                      <p class="text-[0.6875rem] text-text-secondary">
+                        Removed from roads for a year
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <footer class="mt-4 mb-2 text-center">
+            <p class="text-xs text-text-disabled">
+              © 2025 SolarPulse Energy Intelligence
+            </p>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      function toggleMobileSidebar() {
+        document.getElementById("mobileSidebar").classList.toggle("active");
+        document.getElementById("sidebarOverlay").classList.toggle("active");
+      }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <!-- Mock Data & Charts -->
+    <script src="../../js/mock-data.js"></script>
+    <script src="../../js/charts.js"></script>
+    <script>
+      // Render overview chart on page load
+      document.addEventListener("DOMContentLoaded", () => {
+        renderOverviewChart("overviewChart");
+      });
+    </script>
+  </body>
+</html>

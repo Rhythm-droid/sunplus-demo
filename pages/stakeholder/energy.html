@@ -1,0 +1,1747 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>SolarPulse — Energy Monitoring</title>
+
+    <!-- TRACKING SCRIPTS -->
+    <script type="text/javascript">
+      (function (c, l, a, r, i, t, y) {
+        c[a] =
+          c[a] ||
+          function () {
+            (c[a].q = c[a].q || []).push(arguments);
+          };
+        t = l.createElement(r);
+        t.async = 1;
+        t.src = "https://www.clarity.ms/tag/YOUR_CLARITY_ID";
+        y = l.getElementsByTagName(r)[0];
+        y.parentNode.insertBefore(t, y);
+      })(window, document, "clarity", "script");
+    </script>
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=YOUR_GA4_ID"
+    ></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "YOUR_GA4_ID");
+    </script>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/icon?family=Material+Icons+Round"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "#E8740C",
+              "primary-dark": "#C2571A",
+              "bg-warm": "#F7F4EF",
+              sidebar: "#1A1A1A",
+              "sidebar-hover": "#2D2D2D",
+              "card-border": "#EBEBEB",
+              "text-primary": "#1A1A1A",
+              "text-secondary": "#6B6B6B",
+              "text-muted": "#8A8A8A",
+              "text-disabled": "#B0B0B0",
+              success: "#2E7D32",
+              "success-dark": "#1B5E20",
+              "success-light": "#E8F5E9",
+              error: "#C62828",
+              "error-light": "#FFEBEE",
+              warning: "#E65100",
+              "warning-light": "#FFF8E1",
+              "grid-blue": "#6B8FA6",
+              "battery-green": "#66BB6A",
+            },
+            fontFamily: { sans: ["Inter", "sans-serif"] },
+            keyframes: {
+              growWidth: {
+                "0%": { width: "0%" },
+                "100%": { width: "var(--final-width)" },
+              },
+            },
+            animation: {
+              growWidth: "growWidth 1.2s ease-out forwards",
+            },
+            gridTemplateColumns: {
+              24: "repeat(24, minmax(0, 1fr))",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #d1d1d1;
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #b0b0b0;
+      }
+
+      .sidebar-active {
+        background: linear-gradient(
+          90deg,
+          rgba(232, 116, 12, 0.15) 0%,
+          rgba(232, 116, 12, 0.03) 100%
+        );
+        border-left: 3px solid #e8740c;
+      }
+
+      /* Refresh spin */
+      .spin-hover:hover .refresh-icon {
+        animation: spin360 0.5s ease-in-out;
+      }
+      @keyframes spin360 {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Heatmap cell hover */
+      .heatmap-cell {
+        border: 1px solid white;
+        transition: all 0.2s;
+      }
+      .heatmap-cell:hover {
+        border: 2px solid #1a1a1a;
+        z-index: 10;
+        transform: scale(1.1);
+      }
+
+      /* Tooltip on hover */
+      .tooltip-parent:hover .tooltip-box {
+        display: block;
+      }
+      .tooltip-box {
+        display: none;
+      }
+
+      /* Table row hover */
+      .data-row:hover {
+        background-color: #fff8f0 !important;
+      }
+
+      /* Sticky table column */
+      .sticky-col {
+        position: sticky;
+        left: 0;
+        z-index: 10;
+      }
+
+      /* Load card hover */
+      .load-card {
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+      .load-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      /* Mobile sidebar */
+      .sidebar-overlay {
+        background: rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+      .sidebar-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .sidebar-mobile {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+      }
+      .sidebar-mobile.active {
+        transform: translateX(0);
+      }
+
+      /* Arrow link */
+      .arrow-link-hover:hover .arrow-icon {
+        transform: translateX(4px);
+      }
+    </style>
+  </head>
+
+  <body
+    class="font-sans bg-bg-warm text-text-primary flex h-screen overflow-hidden"
+  >
+    <!-- DEMO BANNER -->
+    <div
+      style="
+        background: #1a1a1a;
+        color: white;
+        text-align: center;
+        padding: 8px 20px;
+        font-family: Inter, sans-serif;
+        font-size: 0.8rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        z-index: 99998;
+        width: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+      "
+    >
+      <span
+        style="
+          background: #e8740c;
+          color: white;
+          padding: 2px 8px;
+          border-radius: 4px;
+          font-weight: 600;
+          font-size: 0.7rem;
+        "
+        >DEMO</span
+      >
+      <span style="opacity: 0.8"
+        >Interactive prototype built by
+        <a
+          href="https://tglobal.in"
+          target="_blank"
+          style="color: #e8740c; text-decoration: none; font-weight: 600"
+          >TGlobal</a
+        >
+        — All data is simulated</span
+      >
+      <span style="opacity: 0.4; margin: 0 4px">|</span>
+      <a
+        href="https://tglobal.in"
+        target="_blank"
+        style="
+          color: #66bb6a;
+          text-decoration: none;
+          font-weight: 500;
+          font-size: 0.75rem;
+        "
+        >Want something like this? →</a
+      >
+    </div>
+
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside
+      class="w-64 bg-sidebar flex-shrink-0 flex flex-col h-full text-white hidden lg:flex pt-10"
+    >
+      <!-- Logo -->
+      <div
+        class="h-[72px] flex items-center px-5 border-b border-white/10 flex-shrink-0"
+      >
+        <a href="overview.html" class="flex items-center gap-2">
+          <span class="material-icons-round text-primary text-3xl"
+            >wb_sunny</span
+          >
+          <span class="text-xl font-bold tracking-tight"
+            >Solar<span class="text-primary">Pulse</span></span
+          >
+        </a>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-6">
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Main
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="overview.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg">dashboard</span
+                >Overview</a
+              >
+            </li>
+            <li>
+              <a
+                href="energy.html"
+                class="sidebar-active flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary font-semibold text-[0.8125rem] transition-all"
+                ><span class="material-icons-round text-lg text-primary"
+                  >insights</span
+                >Energy Monitoring</a
+              >
+            </li>
+            <li>
+              <a
+                href="flow.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg">swap_horiz</span
+                >Energy Flow</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Financials
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="savings.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg"
+                  >account_balance_wallet</span
+                >Savings & Billing</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Sustainability
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="carbon.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg">eco</span>Carbon
+                Impact</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Project
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="#"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg"
+                  >assignment_turned_in</span
+                >Project Progress</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] hover:bg-sidebar-hover hover:text-white text-[0.8125rem] font-medium transition-all border-l-[3px] border-transparent"
+                ><span class="material-icons-round text-lg">description</span
+                >Reports</a
+              >
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Bottom Section -->
+      <div class="p-3 space-y-3 border-t border-white/10 flex-shrink-0">
+        <div
+          class="bg-sidebar-hover rounded-xl p-3.5 cursor-pointer hover:bg-[#3A3A3A] transition-colors group"
+        >
+          <div class="flex items-center gap-3">
+            <div
+              class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0"
+            >
+              <span class="material-icons-round text-primary text-sm"
+                >support_agent</span
+              >
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[0.8125rem] font-medium">Need Help?</p>
+              <p class="text-[0.6875rem] text-[#6B6B6B]">Contact support</p>
+            </div>
+            <span
+              class="material-icons-round text-[#6B6B6B] text-sm group-hover:translate-x-0.5 transition-transform"
+              >arrow_forward</span
+            >
+          </div>
+        </div>
+        <div class="flex items-center gap-3 pt-2 border-t border-white/10">
+          <div class="relative flex-shrink-0">
+            <div
+              class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white font-bold text-xs"
+            >
+              AS
+            </div>
+            <span
+              class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-sidebar rounded-full"
+            ></span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">Arjun Sharma</p>
+            <p class="text-xs text-[#6B6B6B] truncate">Facility Manager</p>
+          </div>
+          <a
+            href="../../index.html"
+            class="text-[#6B6B6B] hover:text-white transition-colors"
+            title="Sign Out"
+          >
+            <span class="material-icons-round text-lg">logout</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div
+      id="sidebarOverlay"
+      class="fixed inset-0 z-40 sidebar-overlay lg:hidden"
+      onclick="toggleMobileSidebar()"
+    ></div>
+
+    <!-- Mobile Sidebar -->
+    <aside
+      id="mobileSidebar"
+      class="fixed top-0 left-0 w-72 h-full bg-sidebar z-50 sidebar-mobile lg:hidden flex flex-col text-white pt-10"
+    >
+      <div
+        class="h-14 flex items-center justify-between px-5 border-b border-white/10"
+      >
+        <div class="flex items-center gap-2">
+          <span class="material-icons-round text-primary text-2xl"
+            >wb_sunny</span
+          >
+          <span class="text-lg font-bold tracking-tight"
+            >Sun<span class="text-primary">Zero</span></span
+          >
+        </div>
+        <button
+          onclick="toggleMobileSidebar()"
+          class="text-[#8A8A8A] hover:text-white"
+        >
+          <span class="material-icons-round">close</span>
+        </button>
+      </div>
+      <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-5">
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Main
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="overview.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg">dashboard</span
+                >Overview</a
+              >
+            </li>
+            <li>
+              <a
+                href="energy.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg">insights</span
+                >Energy Monitoring</a
+              >
+            </li>
+            <li>
+              <a
+                href="flow.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg">swap_horiz</span
+                >Energy Flow</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Financials
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="savings.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg"
+                  >account_balance_wallet</span
+                >Savings & Billing</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Sustainability
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="carbon.html"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg">eco</span>Carbon
+                Impact</a
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3
+            class="text-[0.625rem] font-semibold text-[#5C5C5C] uppercase tracking-[0.08em] px-3 mb-2"
+          >
+            Project
+          </h3>
+          <ul class="space-y-1">
+            <li>
+              <a
+                href="#"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg"
+                  >assignment_turned_in</span
+                >Project Progress</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#8A8A8A] text-[0.8125rem] font-medium"
+                ><span class="material-icons-round text-lg">description</span
+                >Reports</a
+              >
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- ==================== MAIN AREA ==================== -->
+    <div class="flex-1 flex flex-col h-full overflow-hidden pt-10">
+      <!-- TOP BAR -->
+      <header
+        class="h-[72px] bg-white border-b border-card-border flex items-center justify-between px-6 lg:px-8 flex-shrink-0"
+      >
+        <div class="flex items-center gap-4">
+          <button
+            onclick="toggleMobileSidebar()"
+            class="lg:hidden text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <span class="material-icons-round">menu</span>
+          </button>
+          <div class="flex flex-col">
+            <nav class="hidden sm:flex text-[0.8125rem] items-center gap-1.5">
+              <a
+                href="overview.html"
+                class="text-text-muted hover:text-text-primary transition-colors"
+                >Dashboard</a
+              >
+              <span class="text-text-disabled">/</span>
+              <span class="text-text-primary font-medium"
+                >Energy Monitoring</span
+              >
+            </nav>
+            <h1 class="text-lg font-semibold text-text-primary mt-0.5">
+              Energy Monitoring
+            </h1>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div
+            class="hidden md:flex items-center border border-[#D1D1D1] rounded-lg px-3 py-[7px] hover:border-primary/40 transition-colors cursor-pointer"
+          >
+            <span
+              class="material-icons-round text-text-secondary text-base mr-2"
+              >calendar_today</span
+            >
+            <span class="text-[0.8125rem] font-medium text-text-primary"
+              >Jul 1 — Jul 28, 2025</span
+            >
+            <span class="material-icons-round text-text-disabled text-base ml-2"
+              >expand_more</span
+            >
+          </div>
+          <div
+            class="hidden lg:flex items-center border border-[#D1D1D1] rounded-lg px-3 py-[7px] hover:border-primary/40 transition-colors cursor-pointer"
+          >
+            <span
+              class="material-icons-round text-text-secondary text-base mr-2"
+              >business</span
+            >
+            <span class="text-[0.8125rem] font-medium text-text-primary"
+              >Greenfield Park — 500 KW</span
+            >
+            <span class="material-icons-round text-text-disabled text-base ml-2"
+              >expand_more</span
+            >
+          </div>
+          <button
+            class="relative w-9 h-9 flex items-center justify-center rounded-lg hover:bg-gray-100 text-text-secondary hover:text-text-primary transition-colors"
+          >
+            <span class="material-icons-round text-xl">notifications_none</span>
+            <span
+              class="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full ring-2 ring-white"
+            ></span>
+          </button>
+          <div
+            class="hidden sm:flex w-8 h-8 rounded-full bg-primary items-center justify-center text-white font-bold text-xs cursor-pointer hover:ring-2 hover:ring-primary/30 transition-all"
+          >
+            AS
+          </div>
+        </div>
+      </header>
+
+      <!-- SCROLLABLE CONTENT -->
+      <main class="flex-1 overflow-y-auto p-5 lg:p-6">
+        <div class="max-w-[1440px] mx-auto flex flex-col gap-5">
+          <!-- ====== SECTION 1: FILTER BAR ====== -->
+          <div
+            class="bg-white rounded-xl py-3 px-5 border border-card-border flex flex-wrap items-center justify-between gap-3"
+          >
+            <div class="flex flex-wrap items-center gap-2.5">
+              <!-- Date Range -->
+              <div
+                class="flex items-center border border-[#D1D1D1] rounded-lg px-3 h-9 hover:border-primary/40 transition-colors cursor-pointer"
+              >
+                <span
+                  class="material-icons-round text-text-secondary text-base mr-2"
+                  >calendar_today</span
+                >
+                <span class="text-[0.8125rem] font-medium text-text-primary"
+                  >Jul 1 — Jul 28, 2025</span
+                >
+                <span
+                  class="material-icons-round text-text-disabled text-base ml-2"
+                  >expand_more</span
+                >
+              </div>
+              <!-- Granularity Toggle -->
+              <div
+                class="flex border border-[#D1D1D1] rounded-lg overflow-hidden h-9"
+              >
+                <button
+                  class="px-3.5 text-xs font-medium text-text-secondary hover:bg-[#FFF8F0] transition-colors border-r border-[#D1D1D1]"
+                >
+                  Hourly
+                </button>
+                <button
+                  class="px-3.5 text-xs font-medium bg-primary text-white"
+                >
+                  Daily
+                </button>
+                <button
+                  class="px-3.5 text-xs font-medium text-text-secondary hover:bg-[#FFF8F0] transition-colors border-l border-[#D1D1D1] border-r border-[#D1D1D1]"
+                >
+                  Weekly
+                </button>
+                <button
+                  class="px-3.5 text-xs font-medium text-text-secondary hover:bg-[#FFF8F0] transition-colors border-l border-[#D1D1D1]"
+                >
+                  Monthly
+                </button>
+              </div>
+              <!-- Source Filter -->
+              <div
+                class="flex items-center border border-[#D1D1D1] rounded-lg px-3 h-9 hover:border-primary/40 transition-colors cursor-pointer"
+              >
+                <span
+                  class="material-icons-round text-text-secondary text-base mr-2"
+                  >filter_list</span
+                >
+                <span class="text-[0.8125rem] font-medium text-text-primary"
+                  >All Sources</span
+                >
+                <span
+                  class="material-icons-round text-text-disabled text-base ml-2"
+                  >expand_more</span
+                >
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button
+                class="flex items-center gap-2 border border-[#D1D1D1] rounded-lg px-4 h-9 text-[0.8125rem] font-medium text-text-secondary hover:border-primary hover:text-primary transition-colors"
+              >
+                <span class="material-icons-round text-base">download</span>
+                Export
+              </button>
+              <button
+                class="w-9 h-9 flex items-center justify-center border border-[#D1D1D1] rounded-lg text-text-secondary hover:border-primary hover:text-primary transition-colors spin-hover"
+              >
+                <span class="material-icons-round text-base refresh-icon"
+                  >refresh</span
+                >
+              </button>
+            </div>
+          </div>
+
+          <!-- ====== SECTION 2: MAIN ENERGY CHART ====== -->
+          <div class="bg-white rounded-xl border border-card-border">
+            <div class="p-6 border-b border-[#F0F0F0]">
+              <div
+                class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5"
+              >
+                <div>
+                  <h2 class="text-lg font-semibold text-text-primary">
+                    Generation vs Consumption
+                  </h2>
+                  <p class="text-[0.8125rem] text-text-muted mt-0.5">
+                    Energy sources over the selected period
+                  </p>
+                </div>
+                <div class="flex items-center gap-5">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary"></span
+                    ><span class="text-[0.8125rem] text-text-muted">Solar</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-grid-blue"></span
+                    ><span class="text-[0.8125rem] text-text-muted"
+                      >Grid Import</span
+                    >
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="w-2.5 h-2.5 rounded-full bg-battery-green"
+                    ></span
+                    ><span class="text-[0.8125rem] text-text-muted"
+                      >Battery</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- Energy Detail Chart -->
+              <div class="relative h-[320px] w-full">
+                <canvas id="energyDetailChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Summary Stats -->
+            <div
+              class="grid grid-cols-2 md:grid-cols-4 divide-x divide-[#F0F0F0]"
+            >
+              <div class="p-4 text-center">
+                <p
+                  class="text-[0.6875rem] text-text-muted uppercase tracking-wide font-semibold mb-1"
+                >
+                  Total Generation
+                </p>
+                <p class="text-xl font-bold text-text-primary">
+                  42,850
+                  <span class="text-sm font-normal text-text-muted">kWh</span>
+                </p>
+                <p class="text-[0.625rem] text-text-disabled mt-0.5">
+                  this month
+                </p>
+              </div>
+              <div class="p-4 text-center">
+                <p
+                  class="text-[0.6875rem] text-text-muted uppercase tracking-wide font-semibold mb-1"
+                >
+                  Total Consumption
+                </p>
+                <p class="text-xl font-bold text-text-primary">
+                  63,015
+                  <span class="text-sm font-normal text-text-muted">kWh</span>
+                </p>
+                <p class="text-[0.625rem] text-text-disabled mt-0.5">
+                  solar + grid + battery
+                </p>
+              </div>
+              <div class="p-4 text-center">
+                <p
+                  class="text-[0.6875rem] text-text-muted uppercase tracking-wide font-semibold mb-1"
+                >
+                  Solar Share
+                </p>
+                <p class="text-xl font-bold text-primary">
+                  68<span class="text-sm font-normal text-text-muted">%</span>
+                </p>
+                <p class="text-[0.625rem] text-text-disabled mt-0.5">
+                  of total supply
+                </p>
+              </div>
+              <div class="p-4 text-center">
+                <p
+                  class="text-[0.6875rem] text-text-muted uppercase tracking-wide font-semibold mb-1"
+                >
+                  Net Grid Import
+                </p>
+                <p class="text-xl font-bold text-grid-blue">
+                  20,165
+                  <span class="text-sm font-normal text-text-muted">kWh</span>
+                </p>
+                <p class="text-[0.625rem] text-text-disabled mt-0.5">
+                  32% of consumption
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ====== SECTION 3: LOAD PROFILE ====== -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Left: 3 Load Cards stacked vertically -->
+            <div class="space-y-4">
+              <!-- Base Load -->
+              <div
+                class="bg-white rounded-xl p-5 border border-card-border relative overflow-hidden load-card cursor-default"
+              >
+                <div class="flex justify-between items-start mb-2">
+                  <div>
+                    <div class="flex items-center gap-1.5 mb-1 relative group">
+                      <p
+                        class="text-xs font-bold text-primary uppercase tracking-wider"
+                      >
+                        Base Load
+                      </p>
+                      <span
+                        class="material-icons-round text-text-disabled text-[14px] cursor-help"
+                        >info</span
+                      >
+                      <div
+                        class="tooltip-box absolute left-0 top-6 bg-text-primary text-white text-[0.625rem] p-2 rounded-lg z-20 w-44 shadow-lg"
+                      >
+                        Minimum power required consistently throughout the day.
+                      </div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-text-primary">
+                      18,200
+                      <span class="text-sm font-normal text-text-muted"
+                        >kWh</span
+                      >
+                    </h3>
+                  </div>
+                  <span class="material-icons-round text-primary/20 text-3xl"
+                    >foundation</span
+                  >
+                </div>
+                <div class="w-full bg-[#E0E0E0] rounded-full h-1.5 mt-3">
+                  <div
+                    class="bg-primary h-1.5 rounded-full animate-growWidth"
+                    style="--final-width: 42%; width: 0%"
+                  ></div>
+                </div>
+                <p class="text-[0.6875rem] text-text-muted mt-2">
+                  42% of total consumption
+                </p>
+              </div>
+
+              <!-- Peak Load -->
+              <div
+                class="bg-white rounded-xl p-5 border border-card-border relative overflow-hidden load-card cursor-default"
+              >
+                <div class="flex justify-between items-start mb-2">
+                  <div>
+                    <div class="flex items-center gap-1.5 mb-1 relative group">
+                      <p
+                        class="text-xs font-bold text-error uppercase tracking-wider"
+                      >
+                        Peak Load
+                      </p>
+                      <span
+                        class="material-icons-round text-text-disabled text-[14px] cursor-help"
+                        >info</span
+                      >
+                      <div
+                        class="tooltip-box absolute left-0 top-6 bg-text-primary text-white text-[0.625rem] p-2 rounded-lg z-20 w-44 shadow-lg"
+                      >
+                        Maximum power draw at the highest demand period.
+                      </div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-text-primary">
+                      12,450
+                      <span class="text-sm font-normal text-text-muted"
+                        >kWh</span
+                      >
+                    </h3>
+                  </div>
+                  <span class="material-icons-round text-error/20 text-3xl"
+                    >trending_up</span
+                  >
+                </div>
+                <div class="w-full bg-[#E0E0E0] rounded-full h-1.5 mt-3">
+                  <div
+                    class="bg-error h-1.5 rounded-full animate-growWidth"
+                    style="--final-width: 29%; width: 0%"
+                  ></div>
+                </div>
+                <p class="text-[0.6875rem] text-text-muted mt-2">
+                  29% of total consumption
+                </p>
+              </div>
+
+              <!-- Intermediate Load -->
+              <div
+                class="bg-white rounded-xl p-5 border border-card-border relative overflow-hidden load-card cursor-default"
+              >
+                <div class="flex justify-between items-start mb-2">
+                  <div>
+                    <div class="flex items-center gap-1.5 mb-1 relative group">
+                      <p
+                        class="text-xs font-bold text-grid-blue uppercase tracking-wider"
+                      >
+                        Intermediate Load
+                      </p>
+                      <span
+                        class="material-icons-round text-text-disabled text-[14px] cursor-help"
+                        >info</span
+                      >
+                      <div
+                        class="tooltip-box absolute left-0 top-6 bg-text-primary text-white text-[0.625rem] p-2 rounded-lg z-20 w-44 shadow-lg"
+                      >
+                        Variable load fluctuating between base and peak demand.
+                      </div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-text-primary">
+                      12,200
+                      <span class="text-sm font-normal text-text-muted"
+                        >kWh</span
+                      >
+                    </h3>
+                  </div>
+                  <span class="material-icons-round text-grid-blue/20 text-3xl"
+                    >show_chart</span
+                  >
+                </div>
+                <div class="w-full bg-[#E0E0E0] rounded-full h-1.5 mt-3">
+                  <div
+                    class="bg-grid-blue h-1.5 rounded-full animate-growWidth"
+                    style="--final-width: 29%; width: 0%"
+                  ></div>
+                </div>
+                <p class="text-[0.6875rem] text-text-muted mt-2">
+                  29% of total consumption
+                </p>
+              </div>
+            </div>
+
+            <!-- Right: Distribution Bar + Duration Stats -->
+            <div
+              class="lg:col-span-2 bg-white rounded-xl border border-card-border p-6 flex flex-col"
+            >
+              <div class="flex justify-between items-center mb-6">
+                <div>
+                  <h3 class="text-lg font-semibold text-text-primary">
+                    Load Distribution Profile
+                  </h3>
+                  <p class="text-[0.8125rem] text-text-muted mt-0.5">
+                    Proportional breakdown by load type
+                  </p>
+                </div>
+                <div class="flex items-center gap-4 text-xs">
+                  <span class="flex items-center gap-1.5 text-text-muted"
+                    ><span class="w-2.5 h-2.5 rounded-sm bg-primary"></span
+                    >Base</span
+                  >
+                  <span class="flex items-center gap-1.5 text-text-muted"
+                    ><span class="w-2.5 h-2.5 rounded-sm bg-grid-blue"></span
+                    >Intermediate</span
+                  >
+                  <span class="flex items-center gap-1.5 text-text-muted"
+                    ><span class="w-2.5 h-2.5 rounded-sm bg-error"></span
+                    >Peak</span
+                  >
+                </div>
+              </div>
+
+              <div class="flex-1 flex flex-col justify-center">
+                <!-- Stacked Bar -->
+                <div
+                  class="w-full h-14 flex rounded-lg overflow-hidden font-medium text-white text-xs"
+                >
+                  <div
+                    class="bg-primary flex items-center justify-center transition-all hover:brightness-110 cursor-default animate-growWidth"
+                    style="--final-width: 42%; width: 0%"
+                  >
+                    Base 42%
+                  </div>
+                  <div
+                    class="bg-grid-blue flex items-center justify-center transition-all hover:brightness-110 cursor-default animate-growWidth"
+                    style="--final-width: 29%; width: 0%"
+                  >
+                    Intermediate 29%
+                  </div>
+                  <div
+                    class="bg-error flex items-center justify-center transition-all hover:brightness-110 cursor-default animate-growWidth"
+                    style="--final-width: 29%; width: 0%"
+                  >
+                    Peak 29%
+                  </div>
+                </div>
+
+                <!-- Duration Stats -->
+                <div class="mt-8 grid grid-cols-3 gap-4 text-center">
+                  <div class="bg-bg-warm rounded-xl p-4">
+                    <p class="text-2xl font-bold text-text-primary">10h 5m</p>
+                    <p class="text-xs text-text-muted mt-1">Duration in Base</p>
+                  </div>
+                  <div class="bg-bg-warm rounded-xl p-4">
+                    <p class="text-2xl font-bold text-text-primary">7h 0m</p>
+                    <p class="text-xs text-text-muted mt-1">
+                      Duration in Intermediate
+                    </p>
+                  </div>
+                  <div class="bg-bg-warm rounded-xl p-4">
+                    <p class="text-2xl font-bold text-text-primary">6h 55m</p>
+                    <p class="text-xs text-text-muted mt-1">Duration in Peak</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ====== SECTION 4: HEATMAP ====== -->
+          <div
+            class="bg-white rounded-xl border border-card-border p-6 overflow-hidden"
+          >
+            <div
+              class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5"
+            >
+              <div>
+                <h2 class="text-lg font-semibold text-text-primary">
+                  Consumption Heatmap — This Week
+                </h2>
+                <p class="text-[0.8125rem] text-text-muted mt-0.5">
+                  Darker cells = higher consumption. Spot peak usage patterns.
+                </p>
+              </div>
+              <div
+                class="flex items-center gap-2 text-[0.625rem] text-text-muted"
+              >
+                <span>Low</span>
+                <div
+                  class="w-24 h-2 rounded bg-gradient-to-r from-[#FFF3E0] via-[#FFB74D] to-[#E65100]"
+                ></div>
+                <span>High</span>
+              </div>
+            </div>
+
+            <div class="w-full overflow-x-auto pb-2">
+              <div class="min-w-[800px] grid grid-cols-[auto_1fr] gap-3">
+                <!-- Day labels — sticky left -->
+                <div
+                  class="flex flex-col justify-between pt-6 pb-1 text-xs font-medium text-text-muted text-right pr-2 sticky left-0 bg-white z-10"
+                >
+                  <div class="h-7 flex items-center justify-end">Mon</div>
+                  <div class="h-7 flex items-center justify-end">Tue</div>
+                  <div class="h-7 flex items-center justify-end">Wed</div>
+                  <div class="h-7 flex items-center justify-end">Thu</div>
+                  <div class="h-7 flex items-center justify-end">Fri</div>
+                  <div class="h-7 flex items-center justify-end">Sat</div>
+                  <div class="h-7 flex items-center justify-end">Sun</div>
+                </div>
+
+                <div>
+                  <!-- Hour labels -->
+                  <div
+                    class="grid grid-cols-12 gap-1 mb-2 text-[0.5625rem] text-text-muted text-center"
+                  >
+                    <span>12am</span><span>2am</span><span>4am</span
+                    ><span>6am</span><span>8am</span><span>10am</span>
+                    <span>12p</span><span>2pm</span><span>4pm</span
+                    ><span>6pm</span><span>8pm</span><span>10pm</span>
+                  </div>
+
+                  <!-- Heatmap rows — 24 cols per row -->
+                  <div class="flex flex-col gap-1">
+                    <!-- Mon -->
+                    <div class="grid grid-cols-24 gap-1 h-7">
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#EF6C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#E65100] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#EF6C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                    </div>
+                    <!-- Tue -->
+                    <div class="grid grid-cols-24 gap-1 h-7">
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#E65100] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#E65100] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#EF6C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                    </div>
+                    <!-- Wed -->
+                    <div class="grid grid-cols-24 gap-1 h-7">
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#EF6C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#E65100] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#EF6C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                    </div>
+                    <!-- Thu -->
+                    <div class="grid grid-cols-24 gap-1 h-7">
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#EF6C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#E65100] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#EF6C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                    </div>
+                    <!-- Fri -->
+                    <div class="grid grid-cols-24 gap-1 h-7">
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#E65100] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#E65100] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#E65100] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                    </div>
+                    <!-- Sat — lighter -->
+                    <div class="grid grid-cols-24 gap-1 h-7">
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#F57C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FB8C00] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                    </div>
+                    <!-- Sun — lightest -->
+                    <div class="grid grid-cols-24 gap-1 h-7">
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FF9800] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFA726] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFB74D] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFCC80] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFE0B2] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                      <div class="heatmap-cell bg-[#FFF3E0] rounded-sm"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ====== SECTION 5: DATA TABLE ====== -->
+          <div
+            class="bg-white rounded-xl border border-card-border overflow-hidden"
+          >
+            <div
+              class="p-6 border-b border-[#F0F0F0] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+            >
+              <div>
+                <h2 class="text-lg font-semibold text-text-primary">
+                  Detailed Energy Data
+                </h2>
+                <p class="text-[0.8125rem] text-text-muted mt-0.5">
+                  Hourly breakdown with status indicators
+                </p>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="relative">
+                  <span
+                    class="material-icons-round absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-base"
+                    >search</span
+                  >
+                  <input
+                    type="text"
+                    placeholder="Search..."
+                    class="pl-9 pr-4 py-[7px] w-52 border border-[#D1D1D1] rounded-lg text-[0.8125rem] text-text-primary placeholder-text-disabled focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
+                  />
+                </div>
+                <button
+                  class="flex items-center gap-2 border border-[#D1D1D1] rounded-lg px-4 py-[7px] text-[0.8125rem] font-medium text-text-secondary hover:border-primary hover:text-primary transition-colors"
+                >
+                  <span class="material-icons-round text-base">download</span>
+                  CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[720px]">
+                <thead>
+                  <tr class="bg-bg-warm border-b border-[#F0F0F0]">
+                    <th
+                      class="text-left text-[0.6875rem] font-semibold text-text-muted uppercase tracking-[0.04em] px-5 py-3 sticky-col bg-bg-warm shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]"
+                    >
+                      Time
+                    </th>
+                    <th
+                      class="text-center text-[0.6875rem] font-semibold text-text-muted uppercase tracking-[0.04em] px-4 py-3"
+                    >
+                      Status
+                    </th>
+                    <th
+                      class="text-right text-[0.6875rem] font-semibold text-text-muted uppercase tracking-[0.04em] px-4 py-3"
+                    >
+                      Solar (kWh)
+                    </th>
+                    <th
+                      class="text-right text-[0.6875rem] font-semibold text-text-muted uppercase tracking-[0.04em] px-4 py-3"
+                    >
+                      Grid (kWh)
+                    </th>
+                    <th
+                      class="text-right text-[0.6875rem] font-semibold text-text-muted uppercase tracking-[0.04em] px-4 py-3"
+                    >
+                      Battery (kWh)
+                    </th>
+                    <th
+                      class="text-right text-[0.6875rem] font-semibold text-text-muted uppercase tracking-[0.04em] px-4 py-3"
+                    >
+                      Total (kWh)
+                    </th>
+                    <th
+                      class="text-center text-[0.6875rem] font-semibold text-text-muted uppercase tracking-[0.04em] px-4 py-3"
+                    >
+                      Efficiency
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="data-row border-b border-[#F0F0F0]">
+                    <td
+                      class="px-5 py-3.5 text-[0.8125rem] font-medium text-text-primary sticky-col bg-white shadow-[2px_0_5px_-2px_rgba(0,0,0,0.04)]"
+                    >
+                      6:00 AM
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      <span
+                        class="inline-flex items-center gap-1 bg-success-light text-success text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full"
+                        ><span
+                          class="w-1.5 h-1.5 rounded-full bg-success"
+                        ></span
+                        >Normal</span
+                      >
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-primary font-medium"
+                    >
+                      120
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-grid-blue font-medium"
+                    >
+                      480
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-battery-green font-medium"
+                    >
+                      0
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right font-bold text-text-primary"
+                    >
+                      600
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-center text-[0.8125rem] text-text-muted"
+                    >
+                      96%
+                    </td>
+                  </tr>
+                  <tr class="data-row border-b border-[#F0F0F0] bg-[#FAFAFA]">
+                    <td
+                      class="px-5 py-3.5 text-[0.8125rem] font-medium text-text-primary sticky-col bg-[#FAFAFA] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.04)]"
+                    >
+                      7:00 AM
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      <span
+                        class="inline-flex items-center gap-1 bg-success-light text-success text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full"
+                        ><span
+                          class="w-1.5 h-1.5 rounded-full bg-success"
+                        ></span
+                        >Normal</span
+                      >
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-primary font-medium"
+                    >
+                      340
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-grid-blue font-medium"
+                    >
+                      360
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-battery-green font-medium"
+                    >
+                      0
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right font-bold text-text-primary"
+                    >
+                      700
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-center text-[0.8125rem] text-text-muted"
+                    >
+                      97%
+                    </td>
+                  </tr>
+                  <tr class="data-row border-b border-[#F0F0F0]">
+                    <td
+                      class="px-5 py-3.5 text-[0.8125rem] font-medium text-text-primary sticky-col bg-white shadow-[2px_0_5px_-2px_rgba(0,0,0,0.04)]"
+                    >
+                      8:00 AM
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      <span
+                        class="inline-flex items-center gap-1 bg-success-light text-success text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full"
+                        ><span
+                          class="w-1.5 h-1.5 rounded-full bg-success"
+                        ></span
+                        >Normal</span
+                      >
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-primary font-medium"
+                    >
+                      680
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-grid-blue font-medium"
+                    >
+                      220
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-battery-green font-medium"
+                    >
+                      0
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right font-bold text-text-primary"
+                    >
+                      900
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-center text-[0.8125rem] text-text-muted"
+                    >
+                      98%
+                    </td>
+                  </tr>
+                  <tr class="data-row border-b border-[#F0F0F0] bg-[#FAFAFA]">
+                    <td
+                      class="px-5 py-3.5 text-[0.8125rem] font-medium text-text-primary sticky-col bg-[#FAFAFA] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.04)]"
+                    >
+                      9:00 AM
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      <span
+                        class="inline-flex items-center gap-1 bg-success-light text-success text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full"
+                        ><span
+                          class="w-1.5 h-1.5 rounded-full bg-success"
+                        ></span
+                        >Normal</span
+                      >
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-primary font-medium"
+                    >
+                      1,020
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-grid-blue font-medium"
+                    >
+                      130
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-battery-green font-medium"
+                    >
+                      0
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right font-bold text-text-primary"
+                    >
+                      1,150
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-center text-[0.8125rem] text-text-muted"
+                    >
+                      98%
+                    </td>
+                  </tr>
+                  <tr class="data-row border-b border-[#F0F0F0]">
+                    <td
+                      class="px-5 py-3.5 text-[0.8125rem] font-medium text-text-primary sticky-col bg-white shadow-[2px_0_5px_-2px_rgba(0,0,0,0.04)]"
+                    >
+                      10:00 AM
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      <span
+                        class="inline-flex items-center gap-1 bg-success-light text-success text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full"
+                        ><span
+                          class="w-1.5 h-1.5 rounded-full bg-success"
+                        ></span
+                        >Normal</span
+                      >
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-primary font-medium"
+                    >
+                      1,380
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-grid-blue font-medium"
+                    >
+                      60
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-battery-green font-medium"
+                    >
+                      0
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right font-bold text-text-primary"
+                    >
+                      1,440
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-center text-[0.8125rem] text-text-muted"
+                    >
+                      99%
+                    </td>
+                  </tr>
+                  <tr class="data-row border-b border-[#F0F0F0] bg-[#FAFAFA]">
+                    <td
+                      class="px-5 py-3.5 text-[0.8125rem] font-medium text-text-primary sticky-col bg-[#FAFAFA] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.04)]"
+                    >
+                      11:00 AM
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      <span
+                        class="inline-flex items-center gap-1 bg-success-light text-success text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full"
+                        ><span
+                          class="w-1.5 h-1.5 rounded-full bg-success"
+                        ></span
+                        >Normal</span
+                      >
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-primary font-medium"
+                    >
+                      1,620
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-grid-blue font-medium"
+                    >
+                      30
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-battery-green font-medium"
+                    >
+                      0
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right font-bold text-text-primary"
+                    >
+                      1,650
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-center text-[0.8125rem] text-text-muted"
+                    >
+                      99%
+                    </td>
+                  </tr>
+                  <tr class="data-row border-b border-[#F0F0F0]">
+                    <td
+                      class="px-5 py-3.5 text-[0.8125rem] font-medium text-text-primary sticky-col bg-white shadow-[2px_0_5px_-2px_rgba(0,0,0,0.04)]"
+                    >
+                      12:00 PM
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      <span
+                        class="inline-flex items-center gap-1 bg-error-light text-error text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full"
+                        ><span class="w-1.5 h-1.5 rounded-full bg-error"></span
+                        >Peak</span
+                      >
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-primary font-medium"
+                    >
+                      1,850
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-grid-blue font-medium"
+                    >
+                      0
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-battery-green font-medium"
+                    >
+                      0
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right font-bold text-text-primary"
+                    >
+                      1,850
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-center text-[0.8125rem] text-text-muted"
+                    >
+                      99%
+                    </td>
+                  </tr>
+                  <tr class="data-row bg-[#FAFAFA]">
+                    <td
+                      class="px-5 py-3.5 text-[0.8125rem] font-medium text-text-primary sticky-col bg-[#FAFAFA] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.04)]"
+                    >
+                      1:00 PM
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      <span
+                        class="inline-flex items-center gap-1 bg-error-light text-error text-[0.6875rem] font-semibold px-2.5 py-1 rounded-full"
+                        ><span class="w-1.5 h-1.5 rounded-full bg-error"></span
+                        >Peak</span
+                      >
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-primary font-medium"
+                    >
+                      1,780
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-grid-blue font-medium"
+                    >
+                      0
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right text-battery-green font-medium"
+                    >
+                      50
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-[0.8125rem] text-right font-bold text-text-primary"
+                    >
+                      1,830
+                    </td>
+                    <td
+                      class="px-4 py-3.5 text-center text-[0.8125rem] text-text-muted"
+                    >
+                      97%
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pagination -->
+            <div
+              class="px-6 py-4 border-t border-[#F0F0F0] flex flex-col sm:flex-row justify-between items-center gap-3"
+            >
+              <p class="text-[0.8125rem] text-text-muted">
+                Showing 1–8 of 720 records
+              </p>
+              <div class="flex items-center gap-1">
+                <button
+                  class="px-3 py-1.5 text-[0.8125rem] font-medium text-text-secondary border border-[#D1D1D1] rounded-lg hover:border-primary hover:text-primary transition-colors"
+                >
+                  Previous
+                </button>
+                <button
+                  class="w-8 h-8 flex items-center justify-center text-[0.8125rem] font-semibold bg-primary text-white rounded-lg"
+                >
+                  1
+                </button>
+                <button
+                  class="w-8 h-8 flex items-center justify-center text-[0.8125rem] font-medium text-text-secondary hover:bg-bg-warm rounded-lg transition-colors"
+                >
+                  2
+                </button>
+                <button
+                  class="w-8 h-8 flex items-center justify-center text-[0.8125rem] font-medium text-text-secondary hover:bg-bg-warm rounded-lg transition-colors"
+                >
+                  3
+                </button>
+                <span
+                  class="w-8 h-8 flex items-center justify-center text-text-disabled"
+                  >...</span
+                >
+                <button
+                  class="w-8 h-8 flex items-center justify-center text-[0.8125rem] font-medium text-text-secondary hover:bg-bg-warm rounded-lg transition-colors"
+                >
+                  30
+                </button>
+                <button
+                  class="px-3 py-1.5 text-[0.8125rem] font-medium text-text-secondary border border-[#D1D1D1] rounded-lg hover:border-primary hover:text-primary transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <footer class="mt-2 mb-2 text-center">
+            <p class="text-xs text-text-disabled">
+              © 2025 SolarPulse Energy Intelligence
+            </p>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      function toggleMobileSidebar() {
+        document.getElementById("mobileSidebar").classList.toggle("active");
+        document.getElementById("sidebarOverlay").classList.toggle("active");
+      }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <!-- Mock Data & Charts -->
+    <script src="../../js/mock-data.js"></script>
+    <script src="../../js/charts.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        renderEnergyDetailChart("energyDetailChart");
+      });
+    </script>
+  </body>
+</html>
